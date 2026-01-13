@@ -34,6 +34,20 @@
 
 CryptoCore::RandomGenerator *FileAccessEncrypted::_fae_static_rng = nullptr;
 
+static void _apply_xor_mask(uint8_t *p_data, uint64_t p_length, const Vector<uint8_t> &p_key, const Vector<uint8_t> &p_iv) {
+	ERR_FAIL_COND(p_key.is_empty());
+	ERR_FAIL_COND(p_iv.is_empty());
+
+	const uint8_t *key_ptr = p_key.ptr();
+	const uint8_t *iv_ptr = p_iv.ptr();
+	const int key_size = p_key.size();
+	const int iv_size = p_iv.size();
+
+	for (uint64_t i = 0; i < p_length; i++) {
+		p_data[i] ^= key_ptr[i % key_size] ^ iv_ptr[i % iv_size];
+	}
+}
+
 void FileAccessEncrypted::deinitialize() {
 	if (_fae_static_rng) {
 		memdelete(_fae_static_rng);
@@ -105,6 +119,7 @@ Error FileAccessEncrypted::open_and_parse(Ref<FileAccess> p_base, const Vector<u
 			ctx.decrypt_cfb(ds, iv.ptrw(), data.ptrw(), data.ptrw());
 		}
 
+		_apply_xor_mask(data.ptrw(), ds, key, iv);
 		data.resize(length);
 
 		unsigned char hash[16];
@@ -154,6 +169,8 @@ void FileAccessEncrypted::_close() {
 		for (int i = 0; i < data.size(); i++) {
 			compressed.write[i] = data[i];
 		}
+
+		_apply_xor_mask(compressed.ptrw(), len, key, iv);
 
 		CryptoCore::AESContext ctx;
 		ctx.set_encode_key(key.ptrw(), 256);
