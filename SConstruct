@@ -177,6 +177,7 @@ opts.Add(
 )
 opts.Add(BoolVariable("debug_symbols", "Build with debugging symbols", False))
 opts.Add(BoolVariable("separate_debug_symbols", "Extract debugging symbols to a separate file", False))
+opts.Add(BoolVariable("strip_symbols", "Strip symbols from release builds", False))
 opts.Add(BoolVariable("debug_paths_relative", "Make file paths in debug symbols relative (if supported)", False))
 opts.Add(
     EnumVariable(
@@ -494,6 +495,7 @@ if env["optimize"] == "auto":
     env["optimize"] = ARGUMENTS.get("optimize", opt_level)
 
 env["debug_symbols"] = methods.get_cmdline_bool("debug_symbols", env.dev_build)
+env["strip_symbols"] = methods.get_cmdline_bool("strip_symbols", not env.debug_features)
 
 if env.editor_build:
     env.Append(CPPDEFINES=["TOOLS_ENABLED"])
@@ -801,11 +803,12 @@ else:
             project_path = Dir("#").abspath
             env.AppendUnique(CCFLAGS=[f"-ffile-prefix-map={project_path}=."])
     else:
-        if methods.is_apple_clang(env):
-            # Apple Clang, its linker doesn't like -s.
-            env.AppendUnique(LINKFLAGS=["-Wl,-S", "-Wl,-x", "-Wl,-dead_strip"])
-        else:
-            env.AppendUnique(LINKFLAGS=["-s"])
+        if env["strip_symbols"]:
+            if methods.is_apple_clang(env):
+                # Apple Clang, its linker doesn't like -s.
+                env.AppendUnique(LINKFLAGS=["-Wl,-S", "-Wl,-x", "-Wl,-dead_strip"])
+            else:
+                env.AppendUnique(LINKFLAGS=["-s"])
 
     # Linker needs optimization flags too, at least for Emscripten.
     # For other toolchains, this _may_ be useful for LTO too to disambiguate.
