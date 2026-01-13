@@ -90,11 +90,15 @@ _NO_INLINE_ void _err_flush_stdout();
 
 void _physics_interpolation_warning(const char *p_function, const char *p_file, int p_line, ObjectID p_id, const char *p_warn_string);
 
+#if defined(DEBUG_ENABLED) || defined(DEV_ENABLED)
 #ifdef __GNUC__
 //#define FUNCTION_STR __PRETTY_FUNCTION__ - too annoying
 #define FUNCTION_STR __FUNCTION__
 #else
 #define FUNCTION_STR __FUNCTION__
+#endif
+#else
+#define FUNCTION_STR ""
 #endif
 
 #ifdef _MSC_VER

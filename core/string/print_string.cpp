@@ -312,6 +312,10 @@ void print_raw(const String &p_string) {
 }
 
 void print_error(const String &p_string) {
+#if !defined(DEBUG_ENABLED) && !defined(DEV_ENABLED)
+	return;
+#endif
+
 	if (!CoreGlobals::print_error_enabled) {
 		return;
 	}
