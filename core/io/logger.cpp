@@ -56,6 +56,10 @@ void Logger::set_flush_stdout_on_print(bool value) {
 }
 
 void Logger::log_error(const char *p_function, const char *p_file, int p_line, const char *p_code, const char *p_rationale, bool p_editor_notify, ErrorType p_type, const Vector<Ref<ScriptBacktrace>> &p_script_backtraces) {
+#if !defined(DEBUG_ENABLED) && !defined(DEV_ENABLED)
+	return;
+#endif
+
 	if (!should_log(true)) {
 		return;
 	}
