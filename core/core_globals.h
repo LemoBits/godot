@@ -37,5 +37,9 @@ class CoreGlobals {
 public:
 	static inline bool leak_reporting_enabled = true;
 	static inline bool print_line_enabled = true;
+#if defined(DEBUG_ENABLED) || defined(DEV_ENABLED)
 	static inline bool print_error_enabled = true;
+#else
+	static inline bool print_error_enabled = false;
+#endif
 };

@@ -104,28 +104,38 @@ void _err_print_error(const char *p_function, const char *p_file, int p_line, co
 
 // Main error printing function.
 void _err_print_error(const char *p_function, const char *p_file, int p_line, const char *p_error, const char *p_message, bool p_editor_notify, ErrorHandlerType p_type) {
+#if defined(DEBUG_ENABLED) || defined(DEV_ENABLED)
+	const char *safe_function = p_function;
+	const char *safe_file = p_file;
+	int safe_line = p_line;
+#else
+	const char *safe_function = "";
+	const char *safe_file = "";
+	int safe_line = 0;
+#endif
+
 	if (is_printing_error) {
 		// Fallback if we're already printing an error, to prevent infinite recursion.
 		const char *err_details = (p_message && *p_message) ? p_message : p_error;
-		_err_print_fallback(p_function, p_file, p_line, err_details, p_type, true);
+		_err_print_fallback(safe_function, safe_file, safe_line, err_details, p_type, true);
 		return;
 	}
 
 	is_printing_error = true;
 
 	if (OS::get_singleton()) {
-		OS::get_singleton()->print_error(p_function, p_file, p_line, p_error, p_message, p_editor_notify, (Logger::ErrorType)p_type, ScriptServer::capture_script_backtraces(false));
+		OS::get_singleton()->print_error(safe_function, safe_file, safe_line, p_error, p_message, p_editor_notify, (Logger::ErrorType)p_type, ScriptServer::capture_script_backtraces(false));
 	} else {
 		// Fallback if errors happen before OS init or after it's destroyed.
 		const char *err_details = (p_message && *p_message) ? p_message : p_error;
-		_err_print_fallback(p_function, p_file, p_line, err_details, p_type, false);
+		_err_print_fallback(safe_function, safe_file, safe_line, err_details, p_type, false);
 	}
 
 	_global_lock();
 
 	ErrorHandlerList *l = error_handler_list;
 	while (l) {
-		l->errfunc(l->userdata, p_function, p_file, p_line, p_error, p_message, p_editor_notify, p_type);
+		l->errfunc(l->userdata, safe_function, safe_file, safe_line, p_error, p_message, p_editor_notify, p_type);
 		l = l->next;
 	}
 
