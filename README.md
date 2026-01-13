@@ -26,6 +26,17 @@ A new SCons option controls symbol stripping:
   - `scons target=template_debug`
   - `scons target=editor`
 
+## PCK encryption usage
+
+This fork adds an extra XOR layer on top of the existing AES‑CFB pack encryption. To enable it, set the encryption key environment variable when compiling export templates, then enable pack encryption in the editor’s export settings.
+
+- Set key before building templates:
+  - `export SCRIPT_AES256_ENCRYPTION_KEY="your_generated_key"`
+- Build export templates with this fork.
+- In the editor, enable “Encrypt PCK” for the export preset.
+
+Note: Packs encrypted by stock Godot are not compatible with this fork’s XOR layer.
+
 ## Files modified
 
 - `core/core_globals.h` — default error print flag by build type.
