@@ -3,6 +3,8 @@
 from collections import OrderedDict
 from io import TextIOWrapper
 
+import hashlib
+
 import methods
 
 
@@ -61,13 +63,79 @@ def encryption_key_builder(target, source, env):
         raise
 
     with methods.generated_wrapper(str(target[0])) as file:
+        # Obfuscate the static key bytes to reduce signature-based extraction.
+        # This does not make the key unrecoverable, but removes obvious patterns
+        # such as a contiguous 32-byte literal and sequential copies into a key
+        # buffer.
+        mask = hashlib.sha256(buffer + b"godot-script-key-mask-v1").digest()
+
+        # Store bytes in a permuted order and mask them.
+        # Permutation: dst = (i * 5 + 7) % 32 (5 is coprime with 32).
+        masked = bytearray(32)
+        for i in range(32):
+            dst = (i * 5 + 7) % 32
+            masked[i] = buffer[dst] ^ mask[i]
+
+        def _fmt(arr: bytes) -> str:
+            return methods.format_buffer(arr, 1)
+
         file.write(
             f"""\
-#include "core/config/project_settings.h"
+#include "core/object/script_language.h"
+#include "core/typedefs.h"
 
-uint8_t script_encryption_key[32] = {{
-	{methods.format_buffer(buffer, 1)}
-}};"""
+static const uint8_t _sk_data0[8] = {{
+	{_fmt(masked[0:8])}
+}};
+static const uint8_t _sk_data1[8] = {{
+	{_fmt(masked[8:16])}
+}};
+static const uint8_t _sk_data2[8] = {{
+	{_fmt(masked[16:24])}
+}};
+static const uint8_t _sk_data3[8] = {{
+	{_fmt(masked[24:32])}
+}};
+
+static const uint8_t _sk_mask0[8] = {{
+	{_fmt(mask[0:8])}
+}};
+static const uint8_t _sk_mask1[8] = {{
+	{_fmt(mask[8:16])}
+}};
+static const uint8_t _sk_mask2[8] = {{
+	{_fmt(mask[16:24])}
+}};
+static const uint8_t _sk_mask3[8] = {{
+	{_fmt(mask[24:32])}
+}};
+
+static _NO_INLINE_ int _script_key_len() {{
+	// Intentionally avoids an obvious immediate 0x20 in the code path.
+	static volatile uint8_t a = 0x55;
+	static volatile uint8_t b = 0x75; // a ^ b == 32
+	return int(a ^ b);
+}}
+
+static _NO_INLINE_ void _decode_script_key_chunk(Vector<uint8_t> &r_key, int p_base, const uint8_t p_data[8], const uint8_t p_mask[8]) {{
+	const int len = _script_key_len();
+	for (int j = 0; j < 8; j++) {{
+		const int i = p_base + j;
+		const int dst = (i * 5 + 7) % len;
+		r_key.write[dst] = p_data[j] ^ p_mask[j];
+	}}
+}}
+
+void get_script_encryption_key(Vector<uint8_t> &r_key) {{
+	const int len = _script_key_len();
+	r_key.resize(len);
+
+	// Decode in a non-sequential chunk order.
+	_decode_script_key_chunk(r_key, 16, _sk_data2, _sk_mask2);
+	_decode_script_key_chunk(r_key, 0, _sk_data0, _sk_mask0);
+	_decode_script_key_chunk(r_key, 24, _sk_data3, _sk_mask3);
+	_decode_script_key_chunk(r_key, 8, _sk_data1, _sk_mask1);
+}}"""
         )
 
 

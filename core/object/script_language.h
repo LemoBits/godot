@@ -449,7 +449,9 @@ public:
 
 VARIANT_ENUM_CAST(ScriptLanguage::ScriptNameCasing);
 
-extern uint8_t script_encryption_key[32];
+// Returns the 32-byte AES key used for encrypted PCK directory/file handling.
+// Implemented in generated code (script_encryption_key.gen.cpp).
+void get_script_encryption_key(Vector<uint8_t> &r_key);
 
 class PlaceHolderScriptInstance : public ScriptInstance {
 	Object *owner = nullptr;
