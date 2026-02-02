@@ -112,6 +112,10 @@ Error FileAccessEncrypted::open_and_parse(Ref<FileAccess> p_base, const Vector<u
 		uint64_t blen = p_base->get_buffer(data.ptrw(), ds);
 		ERR_FAIL_COND_V(blen != ds, ERR_FILE_CORRUPT);
 
+		// Keep a pristine IV copy for the XOR mask. The AES CFB helpers mutate
+		// the IV buffer (mbedtls_aes_crypt_cfb128 updates it as it processes).
+		const Vector<uint8_t> xor_iv = iv;
+
 		{
 			CryptoCore::AESContext ctx;
 
@@ -119,7 +123,7 @@ Error FileAccessEncrypted::open_and_parse(Ref<FileAccess> p_base, const Vector<u
 			ctx.decrypt_cfb(ds, iv.ptrw(), data.ptrw(), data.ptrw());
 		}
 
-		_apply_xor_mask(data.ptrw(), ds, key, iv);
+		_apply_xor_mask(data.ptrw(), ds, key, xor_iv);
 		data.resize(length);
 
 		unsigned char hash[16];
