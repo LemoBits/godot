@@ -172,7 +172,7 @@ void FileAccessEncrypted::_close() {
 		memcpy(compressed.ptr(), data.ptr(), data.size());
 		memset(compressed.ptr() + data.size(), 0, len - data.size());
 
-		_apply_xor_mask(compressed.ptrw(), len, key, iv);
+		_apply_xor_mask(compressed.ptr(), len, key, iv);
 
 		CryptoCore::AESContext ctx;
 		ctx.set_encode_key(key.ptrw(), 256);
