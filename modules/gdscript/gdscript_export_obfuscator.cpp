@@ -30,7 +30,6 @@
 
 #include "gdscript_export_obfuscator.h"
 
-#include "gdscript_parser.h"
 #include "gdscript_tokenizer.h"
 
 #include "core/templates/hash_map.h"
@@ -69,18 +68,36 @@ Vector<int> _build_line_offsets(const String &p_source) {
 	return offsets;
 }
 
-int _line_col_to_offset(const Vector<int> &p_line_offsets, int p_line, int p_column) {
+int _line_col_to_offset(const String &p_source, const Vector<int> &p_line_offsets, int p_line, int p_column) {
 	ERR_FAIL_COND_V(p_line <= 0, 0);
 	ERR_FAIL_COND_V(p_column <= 0, 0);
 	ERR_FAIL_INDEX_V(p_line - 1, p_line_offsets.size(), 0);
-	return p_line_offsets[p_line - 1] + p_column - 1;
+
+	const int line_start = p_line_offsets[p_line - 1];
+	const int line_end = p_line < p_line_offsets.size() ? p_line_offsets[p_line] - 1 : p_source.length();
+	constexpr int TAB_SIZE = 4;
+
+	int visual_column = 1;
+	for (int i = line_start; i < line_end; i++) {
+		if (visual_column >= p_column) {
+			return i;
+		}
+
+		if (p_source[i] == '\t') {
+			visual_column += TAB_SIZE - ((visual_column - 1) % TAB_SIZE);
+		} else {
+			visual_column++;
+		}
+	}
+
+	return line_end;
 }
 
-void _add_replacement(const Vector<int> &p_line_offsets, const GDScriptTokenizer::Token &p_token, const String &p_replacement, Vector<Replacement> &r_replacements) {
+void _add_replacement(const String &p_source, const Vector<int> &p_line_offsets, const GDScriptTokenizer::Token &p_token, const String &p_replacement, Vector<Replacement> &r_replacements) {
 	if (p_token.source == p_replacement) {
 		return;
 	}
-	const int offset = _line_col_to_offset(p_line_offsets, p_token.start_line, p_token.start_column);
+	const int offset = _line_col_to_offset(p_source, p_line_offsets, p_token.start_line, p_token.start_column);
 	const int length = p_token.source.length();
 	if (length <= 0) {
 		return;
@@ -294,7 +311,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 				} else if (token.type == GDScriptTokenizer::Token::IDENTIFIER && expect_parameter_name) {
 					const StringName identifier = token.get_identifier();
 					const StringName obfuscated_name = declare_identifier(identifier);
-					_add_replacement(line_offsets, token, String(obfuscated_name), replacements);
+					_add_replacement(p_source, line_offsets, token, String(obfuscated_name), replacements);
 					expect_parameter_name = false;
 				} else if (token.type == GDScriptTokenizer::Token::EQUAL || token.type == GDScriptTokenizer::Token::COLON) {
 					expect_parameter_name = false;
@@ -329,7 +346,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 			if (token.type == GDScriptTokenizer::Token::IDENTIFIER && waiting_var_identifier) {
 				const StringName identifier = token.get_identifier();
 				const StringName obfuscated_name = declare_identifier(identifier);
-				_add_replacement(line_offsets, token, String(obfuscated_name), replacements);
+				_add_replacement(p_source, line_offsets, token, String(obfuscated_name), replacements);
 				waiting_var_identifier = false;
 				continue;
 			}
@@ -346,7 +363,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 			if (token.type == GDScriptTokenizer::Token::IDENTIFIER && waiting_const_identifier) {
 				const StringName identifier = token.get_identifier();
 				const StringName obfuscated_name = declare_identifier(identifier);
-				_add_replacement(line_offsets, token, String(obfuscated_name), replacements);
+				_add_replacement(p_source, line_offsets, token, String(obfuscated_name), replacements);
 				waiting_const_identifier = false;
 				continue;
 			}
@@ -363,7 +380,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 			if (token.type == GDScriptTokenizer::Token::IDENTIFIER) {
 				const StringName identifier = token.get_identifier();
 				const StringName obfuscated_name = declare_identifier(identifier);
-				_add_replacement(line_offsets, token, String(obfuscated_name), replacements);
+				_add_replacement(p_source, line_offsets, token, String(obfuscated_name), replacements);
 				waiting_for_loop_identifier = false;
 				continue;
 			}
@@ -397,7 +414,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 			continue;
 		}
 
-		_add_replacement(line_offsets, token, String(local_renames[identifier]), replacements);
+		_add_replacement(p_source, line_offsets, token, String(local_renames[identifier]), replacements);
 	}
 
 	if (replacements.is_empty()) {
@@ -414,9 +431,12 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 		obfuscated = obfuscated.substr(0, replacement.offset) + replacement.text + obfuscated.substr(replacement.offset + replacement.length);
 	}
 
-	GDScriptParser parser;
-	if (parser.parse(obfuscated, "res://__obfuscated_export__.gd", false) != OK) {
-		return p_source;
+	GDScriptTokenizerText validation_tokenizer;
+	validation_tokenizer.set_source_code(obfuscated);
+	for (GDScriptTokenizer::Token validation_token = validation_tokenizer.scan(); validation_token.type != GDScriptTokenizer::Token::TK_EOF; validation_token = validation_tokenizer.scan()) {
+		if (validation_token.type == GDScriptTokenizer::Token::ERROR) {
+			return p_source;
+		}
 	}
 
 	return obfuscated;
