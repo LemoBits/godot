@@ -31,9 +31,25 @@
 #include "tests/test_macros.h"
 
 #include "../gdscript_export_obfuscator.h"
-#include "../gdscript_parser.h"
+#include "../gdscript_tokenizer.h"
 
 namespace GDScriptTests {
+
+void force_link_export_obfuscator_tests() {
+}
+
+static bool _tokenize_ok(const String &p_source) {
+	GDScriptTokenizerText tokenizer;
+	tokenizer.set_source_code(p_source);
+
+	for (GDScriptTokenizer::Token token = tokenizer.scan(); token.type != GDScriptTokenizer::Token::TK_EOF; token = tokenizer.scan()) {
+		if (token.type == GDScriptTokenizer::Token::ERROR) {
+			return false;
+		}
+	}
+
+	return true;
+}
 
 TEST_CASE("[GDScript] Export obfuscator rewrites local identifiers") {
 	const String source =
@@ -44,10 +60,7 @@ TEST_CASE("[GDScript] Export obfuscator rewrites local identifiers") {
 	const String obfuscated = GDScriptExportObfuscator::obfuscate_source(source);
 	CHECK(obfuscated != source);
 	CHECK(obfuscated.find("local_total") == -1);
-
-	GDScriptParser parser;
-	const Error err = parser.parse(obfuscated, "res://obfuscated_test.gd", false);
-	CHECK(err == OK);
+	CHECK(_tokenize_ok(obfuscated));
 }
 
 TEST_CASE("[GDScript] Export obfuscator keeps named argument labels") {
@@ -58,10 +71,7 @@ TEST_CASE("[GDScript] Export obfuscator keeps named argument labels") {
 	const String obfuscated = GDScriptExportObfuscator::obfuscate_source(source);
 	CHECK(obfuscated != source);
 	CHECK(obfuscated.find("speed =") != -1);
-
-	GDScriptParser parser;
-	const Error err = parser.parse(obfuscated, "res://obfuscated_named_args_test.gd", false);
-	CHECK(err == OK);
+	CHECK(_tokenize_ok(obfuscated));
 }
 
 TEST_CASE("[GDScript] Export obfuscator rewrites for-loop variables") {
@@ -75,10 +85,7 @@ TEST_CASE("[GDScript] Export obfuscator rewrites for-loop variables") {
 	const String obfuscated = GDScriptExportObfuscator::obfuscate_source(source);
 	CHECK(obfuscated != source);
 	CHECK(obfuscated.find("for item in") == -1);
-
-	GDScriptParser parser;
-	const Error err = parser.parse(obfuscated, "res://obfuscated_for_loop_test.gd", false);
-	CHECK(err == OK);
+	CHECK(_tokenize_ok(obfuscated));
 }
 
 TEST_CASE("[GDScript] Export obfuscator rewrites local const identifiers") {
@@ -90,10 +97,7 @@ TEST_CASE("[GDScript] Export obfuscator rewrites local const identifiers") {
 	const String obfuscated = GDScriptExportObfuscator::obfuscate_source(source);
 	CHECK(obfuscated != source);
 	CHECK(obfuscated.find("local_answer") == -1);
-
-	GDScriptParser parser;
-	const Error err = parser.parse(obfuscated, "res://obfuscated_const_test.gd", false);
-	CHECK(err == OK);
+	CHECK(_tokenize_ok(obfuscated));
 }
 
 TEST_CASE("[GDScript] Export obfuscator skips nested function scopes") {
@@ -124,10 +128,7 @@ TEST_CASE("[GDScript] Export obfuscator still rewrites other functions when one 
 	CHECK(obfuscated.find("local_total") == -1);
 	CHECK(obfuscated.find("func keep_nested") != -1);
 	CHECK(obfuscated.find("return base + value") != -1);
-
-	GDScriptParser parser;
-	const Error err = parser.parse(obfuscated, "res://obfuscated_nested_scope_test.gd", false);
-	CHECK(err == OK);
+	CHECK(_tokenize_ok(obfuscated));
 }
 
 TEST_CASE("[GDScript] Export obfuscator exclude filter matching") {

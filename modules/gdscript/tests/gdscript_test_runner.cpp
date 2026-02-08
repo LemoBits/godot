@@ -48,6 +48,8 @@
 
 namespace GDScriptTests {
 
+void force_link_export_obfuscator_tests();
+
 void init_autoloads() {
 	HashMap<StringName, ProjectSettings::AutoloadInfo> autoloads = ProjectSettings::get_singleton()->get_autoload_list();
 
@@ -111,6 +113,9 @@ void init_autoloads() {
 }
 
 void init_language(const String &p_base_path) {
+	// Keep export obfuscator tests linked in final test binary.
+	force_link_export_obfuscator_tests();
+
 	// Setup project settings since it's needed by the languages to get the global scripts.
 	// This also sets up the base resource path.
 	Error err = ProjectSettings::get_singleton()->setup(p_base_path, String(), true);
