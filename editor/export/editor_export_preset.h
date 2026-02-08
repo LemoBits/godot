@@ -57,6 +57,7 @@ public:
 		MODE_SCRIPT_TEXT,
 		MODE_SCRIPT_BINARY_TOKENS,
 		MODE_SCRIPT_BINARY_TOKENS_COMPRESSED,
+		MODE_SCRIPT_OBFUSCATED_TOKENS,
 	};
 
 private:
@@ -99,6 +100,8 @@ private:
 
 	String script_key;
 	ScriptExportMode script_mode = MODE_SCRIPT_BINARY_TOKENS_COMPRESSED;
+	String script_obfuscation_in_filter;
+	String script_obfuscation_ex_filter;
 
 protected:
 	bool _set(const StringName &p_name, const Variant &p_value);
@@ -208,6 +211,12 @@ public:
 
 	void set_script_export_mode(ScriptExportMode p_mode);
 	ScriptExportMode get_script_export_mode() const;
+
+	void set_script_obfuscation_in_filter(const String &p_filter);
+	String get_script_obfuscation_in_filter() const;
+
+	void set_script_obfuscation_ex_filter(const String &p_filter);
+	String get_script_obfuscation_ex_filter() const;
 
 	Variant _get_or_env(const StringName &p_name, const String &p_env_var) const {
 		return get_or_env(p_name, p_env_var);

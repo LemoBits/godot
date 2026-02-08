@@ -435,6 +435,10 @@ void ProjectExportDialog::_edit_preset(int p_index) {
 
 	int script_export_mode = int(current->get_script_export_mode());
 	script_mode->select(script_export_mode);
+	script_obfuscation_in_filters->set_text(current->get_script_obfuscation_in_filter());
+	script_obfuscation_ex_filters->set_text(current->get_script_obfuscation_ex_filter());
+	script_obfuscation_in_filters->set_editable(script_export_mode == EditorExportPreset::MODE_SCRIPT_OBFUSCATED_TOKENS);
+	script_obfuscation_ex_filters->set_editable(script_export_mode == EditorExportPreset::MODE_SCRIPT_OBFUSCATED_TOKENS);
 
 	updating = false;
 }
@@ -712,7 +716,33 @@ void ProjectExportDialog::_script_export_mode_changed(EditorExportPreset::Script
 	ERR_FAIL_COND(current.is_null());
 
 	current->set_script_export_mode(p_mode);
+	script_obfuscation_in_filters->set_editable(p_mode == EditorExportPreset::MODE_SCRIPT_OBFUSCATED_TOKENS);
+	script_obfuscation_ex_filters->set_editable(p_mode == EditorExportPreset::MODE_SCRIPT_OBFUSCATED_TOKENS);
 
+	_update_current_preset();
+}
+
+void ProjectExportDialog::_script_obfuscation_in_filters_changed(const String &p_filters) {
+	if (updating) {
+		return;
+	}
+
+	Ref<EditorExportPreset> current = get_current_preset();
+	ERR_FAIL_COND(current.is_null());
+
+	current->set_script_obfuscation_in_filter(p_filters);
+	_update_current_preset();
+}
+
+void ProjectExportDialog::_script_obfuscation_ex_filters_changed(const String &p_filters) {
+	if (updating) {
+		return;
+	}
+
+	Ref<EditorExportPreset> current = get_current_preset();
+	ERR_FAIL_COND(current.is_null());
+
+	current->set_script_obfuscation_ex_filter(p_filters);
 	_update_current_preset();
 }
 
@@ -771,6 +801,8 @@ void ProjectExportDialog::_duplicate_preset() {
 	preset->set_enc_directory(current->get_enc_directory());
 	preset->set_script_encryption_key(current->get_script_encryption_key());
 	preset->set_script_export_mode(current->get_script_export_mode());
+	preset->set_script_obfuscation_in_filter(current->get_script_obfuscation_in_filter());
+	preset->set_script_obfuscation_ex_filter(current->get_script_obfuscation_ex_filter());
 
 	for (const KeyValue<StringName, Variant> &E : current->get_values()) {
 		preset->set(E.key, E.value);
@@ -1920,7 +1952,22 @@ ProjectExportDialog::ProjectExportDialog() {
 	script_mode->add_item(TTR("Text (easier debugging)"), (int)EditorExportPreset::MODE_SCRIPT_TEXT);
 	script_mode->add_item(TTR("Binary tokens (faster loading)"), (int)EditorExportPreset::MODE_SCRIPT_BINARY_TOKENS);
 	script_mode->add_item(TTR("Compressed binary tokens (smaller files)"), (int)EditorExportPreset::MODE_SCRIPT_BINARY_TOKENS_COMPRESSED);
+	script_mode->add_item(TTR("Obfuscated binary tokens (harder reverse engineering)"), (int)EditorExportPreset::MODE_SCRIPT_OBFUSCATED_TOKENS);
 	script_mode->connect(SceneStringName(item_selected), callable_mp(this, &ProjectExportDialog::_script_export_mode_changed));
+
+	script_obfuscation_in_filters = memnew(LineEdit);
+	script_obfuscation_in_filters->set_accessibility_name(TTRC("GDScript Obfuscation Include Filters"));
+	script_obfuscation_in_filters->connect(SceneStringName(text_changed), callable_mp(this, &ProjectExportDialog::_script_obfuscation_in_filters_changed));
+	script_vb->add_margin_child(
+			TTR("Obfuscation include filters\n(comma/semicolon-separated, empty means all scripts)"),
+			script_obfuscation_in_filters);
+
+	script_obfuscation_ex_filters = memnew(LineEdit);
+	script_obfuscation_ex_filters->set_accessibility_name(TTRC("GDScript Obfuscation Exclude Filters"));
+	script_obfuscation_ex_filters->connect(SceneStringName(text_changed), callable_mp(this, &ProjectExportDialog::_script_obfuscation_ex_filters_changed));
+	script_vb->add_margin_child(
+			TTR("Obfuscation exclude filters\n(comma/semicolon-separated, use !pattern to opt back in, e.g: addons/*;!addons/core/*)"),
+			script_obfuscation_ex_filters);
 
 	sections->add_child(script_vb);
 

@@ -192,6 +192,8 @@ class ProjectExportDialog : public ConfirmationDialog {
 	LineEdit *seed_input = nullptr;
 
 	OptionButton *script_mode = nullptr;
+	LineEdit *script_obfuscation_in_filters = nullptr;
+	LineEdit *script_obfuscation_ex_filters = nullptr;
 
 	void _open_export_template_manager();
 
@@ -219,6 +221,8 @@ class ProjectExportDialog : public ConfirmationDialog {
 	bool _validate_script_encryption_key(const String &p_key);
 
 	void _script_export_mode_changed(EditorExportPreset::ScriptExportMode p_mode);
+	void _script_obfuscation_in_filters_changed(const String &p_filters);
+	void _script_obfuscation_ex_filters_changed(const String &p_filters);
 
 	void _open_key_help_link();
 

@@ -115,6 +115,8 @@ void EditorExportPreset::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_encrypt_directory"), &EditorExportPreset::get_enc_directory);
 	ClassDB::bind_method(D_METHOD("get_encryption_key"), &EditorExportPreset::get_script_encryption_key);
 	ClassDB::bind_method(D_METHOD("get_script_export_mode"), &EditorExportPreset::get_script_export_mode);
+	ClassDB::bind_method(D_METHOD("get_script_obfuscation_include_filter"), &EditorExportPreset::get_script_obfuscation_in_filter);
+	ClassDB::bind_method(D_METHOD("get_script_obfuscation_exclude_filter"), &EditorExportPreset::get_script_obfuscation_ex_filter);
 
 	ClassDB::bind_method(D_METHOD("get_or_env", "name", "env_var"), &EditorExportPreset::_get_or_env);
 	ClassDB::bind_method(D_METHOD("get_version", "name", "windows_version"), &EditorExportPreset::get_version);
@@ -133,6 +135,7 @@ void EditorExportPreset::_bind_methods() {
 	BIND_ENUM_CONSTANT(MODE_SCRIPT_TEXT);
 	BIND_ENUM_CONSTANT(MODE_SCRIPT_BINARY_TOKENS);
 	BIND_ENUM_CONSTANT(MODE_SCRIPT_BINARY_TOKENS_COMPRESSED);
+	BIND_ENUM_CONSTANT(MODE_SCRIPT_OBFUSCATED_TOKENS);
 }
 
 String EditorExportPreset::_get_property_warning(const StringName &p_name) const {
@@ -565,6 +568,24 @@ void EditorExportPreset::set_script_export_mode(ScriptExportMode p_mode) {
 
 EditorExportPreset::ScriptExportMode EditorExportPreset::get_script_export_mode() const {
 	return script_mode;
+}
+
+void EditorExportPreset::set_script_obfuscation_ex_filter(const String &p_filter) {
+	script_obfuscation_ex_filter = p_filter;
+	EditorExport::singleton->save_presets();
+}
+
+String EditorExportPreset::get_script_obfuscation_ex_filter() const {
+	return script_obfuscation_ex_filter;
+}
+
+void EditorExportPreset::set_script_obfuscation_in_filter(const String &p_filter) {
+	script_obfuscation_in_filter = p_filter;
+	EditorExport::singleton->save_presets();
+}
+
+String EditorExportPreset::get_script_obfuscation_in_filter() const {
+	return script_obfuscation_in_filter;
 }
 
 Variant EditorExportPreset::get_or_env(const StringName &p_name, const String &p_env_var, bool *r_valid) const {
