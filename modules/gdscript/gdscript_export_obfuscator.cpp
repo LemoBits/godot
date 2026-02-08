@@ -172,6 +172,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 
 	bool pending_function_body = false;
 	bool in_function_body = false;
+	bool function_obfuscation_disabled = false;
 	bool in_function_parameter_list = false;
 	bool expect_function_name = false;
 	bool expect_parameter_name = false;
@@ -180,6 +181,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 	bool waiting_const_identifier = false;
 	bool const_declaration_active = false;
 	bool waiting_for_loop_identifier = false;
+	int function_replacement_start = 0;
 	int parameter_parenthesis_depth = 0;
 
 	HashMap<StringName, StringName> local_renames;
@@ -190,12 +192,14 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 		reserved_names.clear();
 		function_depth_indent = -1;
 		in_function_body = false;
+		function_obfuscation_disabled = false;
 		obfuscated_name_index = 0;
 		var_declaration_active = false;
 		waiting_var_identifier = false;
 		const_declaration_active = false;
 		waiting_const_identifier = false;
 		waiting_for_loop_identifier = false;
+		function_replacement_start = 0;
 	};
 
 	auto declare_identifier = [&](const StringName &p_identifier) -> StringName {
@@ -236,13 +240,25 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 		if (token.type == GDScriptTokenizer::Token::FUNC) {
 			// Nested `func` inside a function body creates another lexical scope
 			// (for example lambdas). Current export obfuscation tracks only one
-			// function scope, so bail out to keep semantics unchanged.
+			// function scope, so disable obfuscation for this function only.
 			if (in_function_body) {
-				return p_source;
+				if (!function_obfuscation_disabled) {
+					replacements.resize(function_replacement_start);
+					local_renames.clear();
+					reserved_names.clear();
+					function_obfuscation_disabled = true;
+				}
+				var_declaration_active = false;
+				waiting_var_identifier = false;
+				const_declaration_active = false;
+				waiting_const_identifier = false;
+				waiting_for_loop_identifier = false;
+				continue;
 			}
 
 			clear_function_state();
 			pending_function_body = true;
+			function_replacement_start = replacements.size();
 			expect_function_name = true;
 			in_function_parameter_list = false;
 			expect_parameter_name = false;
@@ -251,6 +267,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 			waiting_var_identifier = false;
 			const_declaration_active = false;
 			waiting_const_identifier = false;
+			function_obfuscation_disabled = false;
 			function_index++;
 			continue;
 		}
@@ -291,19 +308,19 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 			continue;
 		}
 
-		if (in_function_body && token.type == GDScriptTokenizer::Token::VAR) {
+		if (in_function_body && !function_obfuscation_disabled && token.type == GDScriptTokenizer::Token::VAR) {
 			var_declaration_active = true;
 			waiting_var_identifier = true;
 			continue;
 		}
 
-		if (in_function_body && token.type == GDScriptTokenizer::Token::TK_CONST) {
+		if (in_function_body && !function_obfuscation_disabled && token.type == GDScriptTokenizer::Token::TK_CONST) {
 			const_declaration_active = true;
 			waiting_const_identifier = true;
 			continue;
 		}
 
-		if (in_function_body && token.type == GDScriptTokenizer::Token::FOR) {
+		if (in_function_body && !function_obfuscation_disabled && token.type == GDScriptTokenizer::Token::FOR) {
 			waiting_for_loop_identifier = true;
 			continue;
 		}
@@ -356,7 +373,7 @@ String GDScriptExportObfuscator::obfuscate_source(const String &p_source) {
 			}
 		}
 
-		if (!in_function_body || token.type != GDScriptTokenizer::Token::IDENTIFIER) {
+		if (!in_function_body || function_obfuscation_disabled || token.type != GDScriptTokenizer::Token::IDENTIFIER) {
 			continue;
 		}
 

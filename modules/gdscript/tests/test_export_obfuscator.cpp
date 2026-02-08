@@ -107,6 +107,29 @@ TEST_CASE("[GDScript] Export obfuscator skips nested function scopes") {
 	CHECK(obfuscated == source);
 }
 
+TEST_CASE("[GDScript] Export obfuscator still rewrites other functions when one has nested func") {
+	const String source =
+			"func rewrite_me(value: int) -> int:\n"
+			"\tvar local_total = value + 1\n"
+			"\treturn local_total\n"
+			"\n"
+			"func keep_nested(base: int):\n"
+			"\tvar f = func(value: int) -> int:\n"
+			"\t\treturn base + value\n"
+			"\treturn f\n";
+
+	const String obfuscated = GDScriptExportObfuscator::obfuscate_source(source);
+	CHECK(obfuscated != source);
+	CHECK(obfuscated.find("func rewrite_me") != -1);
+	CHECK(obfuscated.find("local_total") == -1);
+	CHECK(obfuscated.find("func keep_nested") != -1);
+	CHECK(obfuscated.find("return base + value") != -1);
+
+	GDScriptParser parser;
+	const Error err = parser.parse(obfuscated, "res://obfuscated_nested_scope_test.gd", false);
+	CHECK(err == OK);
+}
+
 TEST_CASE("[GDScript] Export obfuscator exclude filter matching") {
 	CHECK_FALSE(GDScriptExportObfuscator::should_obfuscate_path("res://scripts/player.gd", "res://scripts/*.gd"));
 	CHECK_FALSE(GDScriptExportObfuscator::should_obfuscate_path("res://scripts/player.gd", "*.gd"));
