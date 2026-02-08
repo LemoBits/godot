@@ -98,6 +98,8 @@ void EditorExport::_save() {
 		config->set_value(section, "encrypt_pck", preset->get_enc_pck());
 		config->set_value(section, "encrypt_directory", preset->get_enc_directory());
 		config->set_value(section, "script_export_mode", preset->get_script_export_mode());
+		config->set_value(section, "script_obfuscation_include_filters", preset->get_script_obfuscation_in_filter());
+		config->set_value(section, "script_obfuscation_exclude_filters", preset->get_script_obfuscation_ex_filter());
 		credentials->set_value(section, "script_encryption_key", preset->get_script_encryption_key());
 
 		String option_section = "preset." + itos(i) + ".options";
@@ -371,6 +373,12 @@ void EditorExport::load_config() {
 		}
 		if (credentials->has_section_key(section, "script_encryption_key")) {
 			preset->set_script_encryption_key(credentials->get_value(section, "script_encryption_key"));
+		}
+		if (config->has_section_key(section, "script_obfuscation_include_filters")) {
+			preset->set_script_obfuscation_in_filter(config->get_value(section, "script_obfuscation_include_filters"));
+		}
+		if (config->has_section_key(section, "script_obfuscation_exclude_filters")) {
+			preset->set_script_obfuscation_ex_filter(config->get_value(section, "script_obfuscation_exclude_filters"));
 		}
 
 		String option_section = "preset." + itos(index) + ".options";

@@ -32,6 +32,7 @@
 
 #include "gdscript.h"
 #include "gdscript_cache.h"
+#include "gdscript_export_obfuscator.h"
 #include "gdscript_parser.h"
 #include "gdscript_tokenizer_buffer.h"
 #include "gdscript_utility_functions.h"
@@ -80,6 +81,8 @@ class EditorExportGDScript : public EditorExportPlugin {
 
 	static constexpr EditorExportPreset::ScriptExportMode DEFAULT_SCRIPT_MODE = EditorExportPreset::MODE_SCRIPT_BINARY_TOKENS_COMPRESSED;
 	EditorExportPreset::ScriptExportMode script_mode = DEFAULT_SCRIPT_MODE;
+	String script_obfuscation_in_filter;
+	String script_obfuscation_ex_filter;
 
 protected:
 	virtual void _export_begin(const HashSet<String> &p_features, bool p_debug, const String &p_path, int p_flags) override {
@@ -88,6 +91,11 @@ protected:
 		const Ref<EditorExportPreset> &preset = get_export_preset();
 		if (preset.is_valid()) {
 			script_mode = preset->get_script_export_mode();
+			script_obfuscation_in_filter = preset->get_script_obfuscation_in_filter();
+			script_obfuscation_ex_filter = preset->get_script_obfuscation_ex_filter();
+		} else {
+			script_obfuscation_in_filter = "";
+			script_obfuscation_ex_filter = "";
 		}
 	}
 
@@ -102,7 +110,12 @@ protected:
 		}
 
 		String source = String::utf8(reinterpret_cast<const char *>(file.ptr()), file.size());
-		GDScriptTokenizerBuffer::CompressMode compress_mode = script_mode == EditorExportPreset::MODE_SCRIPT_BINARY_TOKENS_COMPRESSED ? GDScriptTokenizerBuffer::COMPRESS_ZSTD : GDScriptTokenizerBuffer::COMPRESS_NONE;
+		if (script_mode == EditorExportPreset::MODE_SCRIPT_OBFUSCATED_TOKENS && GDScriptExportObfuscator::should_obfuscate_path(p_path, script_obfuscation_in_filter, script_obfuscation_ex_filter)) {
+			source = GDScriptExportObfuscator::obfuscate_source(source);
+		}
+
+		const bool compressed_binary_tokens = script_mode == EditorExportPreset::MODE_SCRIPT_BINARY_TOKENS_COMPRESSED || script_mode == EditorExportPreset::MODE_SCRIPT_OBFUSCATED_TOKENS;
+		GDScriptTokenizerBuffer::CompressMode compress_mode = compressed_binary_tokens ? GDScriptTokenizerBuffer::COMPRESS_ZSTD : GDScriptTokenizerBuffer::COMPRESS_NONE;
 		file = GDScriptTokenizerBuffer::parse_code_string(source, compress_mode);
 		if (file.is_empty()) {
 			return;
