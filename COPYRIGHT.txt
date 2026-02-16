@@ -5,7 +5,7 @@ Comment:
  .
  This file aims at documenting the copyright and license for every source
  file in the Godot Engine repository, and especially outline the files
- whose license differs from the GNU GPL v3 license used by this fork.
+ whose license differs from the MIT/Expat license used by Godot Engine.
  .
  It is written as a machine-readable format following the debian/copyright
  specification. Globbing patterns (e.g. "Files: *") mean that they affect
@@ -43,7 +43,7 @@ Files: *
 Comment: Godot Engine
 Copyright: 2014-present, Godot Engine contributors
  2007-2014, Juan Linietsky, Ariel Manzur
-License: GPL-3
+License: Expat
 
 Files: icon.png
  icon.svg
@@ -1379,10 +1379,6 @@ License: Expat
  CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
  TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
  SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-License: GPL-3
- This project is licensed under the GNU General Public License, version 3.
- See LICENSE.txt for the full text of the license.
 
 License: glslang
  Here, glslang proper means core GLSL parsing, HLSL parsing, and SPIR-V code
