@@ -92,3 +92,11 @@ and raising the bar for casual static inspection of exports.
   preserved for development.
 - Export with “Encrypt PCK” enabled and confirm the runtime can mount and read
   the encrypted pack on the target platform.
+
+## License
+
+This fork is licensed under the GNU General Public License v3.0.
+See `LICENSE.txt` for the full license text.
+
+Some files and bundled third-party components are under different terms.
+See `COPYRIGHT.txt` and the `thirdparty/*` license files for details.
