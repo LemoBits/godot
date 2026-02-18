@@ -50,10 +50,7 @@ void Logger::set_flush_stdout_on_print(bool value) {
 }
 
 void Logger::log_error(const char *p_function, const char *p_file, int p_line, const char *p_code, const char *p_rationale, bool p_editor_notify, ErrorType p_type, const Vector<Ref<ScriptBacktrace>> &p_script_backtraces) {
-#if !defined(DEBUG_ENABLED) && !defined(DEV_ENABLED)
-	return;
-#endif
-
+#if defined(DEBUG_ENABLED) || defined(DEV_ENABLED)
 	if (!should_log(true)) {
 		return;
 	}
@@ -75,6 +72,16 @@ void Logger::log_error(const char *p_function, const char *p_file, int p_line, c
 			logf_error("%s\n", backtrace->format(3).utf8().get_data());
 		}
 	}
+#else
+	(void)p_function;
+	(void)p_file;
+	(void)p_line;
+	(void)p_code;
+	(void)p_rationale;
+	(void)p_editor_notify;
+	(void)p_type;
+	(void)p_script_backtraces;
+#endif
 }
 
 void Logger::logf(const char *p_format, ...) {
